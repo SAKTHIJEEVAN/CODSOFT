@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Job Board Home</title>
+  <link rel="stylesheet" href="scripts.css">
+</head>
+<body>
+<header>
+  <h1>Welcome to Job Board Demo</h1>
+  <nav>
+    <a href="jobs.html">Browse Jobs</a>
+    <a href="employer-dashboard.html">Employer Dashboard</a>
+    <a href="candidate-dashboard.html">Candidate Dashboard</a>
+  </nav>
+  <h2>Featured Jobs</h2>
+  <div id="featured-jobs" class="job-grid"></div>
+</header>
+<script src="jobs.js"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", function() {
+    renderJobs(document.getElementById('featured-jobs'), true); // true: show featured
+  });
+</script>
+</body>
+</html>

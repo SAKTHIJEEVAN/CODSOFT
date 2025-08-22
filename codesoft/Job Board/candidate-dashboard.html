@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Candidate Dashboard</title>
+  <link rel="stylesheet" href="scripts.css">
+</head>
+<body>
+<main>
+  <h2>Candidate Dashboard</h2>
+  <button onclick="logout()">Logout</button>
+  <h3>My Profile</h3>
+  <form id="profile-form">
+    <input type="text" name="name" placeholder="Full Name" required>
+    <input type="email" name="email" placeholder="Email" required readonly>
+    <input type="file" id="resume-upload" name="resume" accept=".pdf,.doc,.docx">
+    <button type="submit">Save Profile</button>
+  </form>
+  <h3>My Applications</h3>
+  <table class="applications-table" id="my-applications">
+    <!-- Applications rendered here -->
+  </table>
+</main>
+<script src="auth.js"></script>
+<script src="dashboard.js"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", function() {
+    requireCandidateLogin();
+    renderCandidateProfile();
+    renderMyApplications();
+    document.getElementById("profile-form").onsubmit = function(e) {
+      e.preventDefault();
+      saveProfile();
+    };
+  });
+</script>
+</body>
+</html>

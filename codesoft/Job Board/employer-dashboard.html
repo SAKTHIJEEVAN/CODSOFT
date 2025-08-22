@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Employer Dashboard</title>
+  <link rel="stylesheet" href="scripts.css">
+</head>
+<body>
+<main>
+  <h2>Employer Dashboard</h2>
+  <button onclick="logout()">Logout</button>
+  <h3>Post a New Job</h3>
+  <form id="new-job-form">
+    <input type="text" name="title" placeholder="Job Title" required>
+    <input type="text" name="company" placeholder="Company" required>
+    <input type="text" name="location" placeholder="Location" required>
+    <input type="text" name="salary" placeholder="Salary" required>
+    <input type="text" name="type" placeholder="Job Type (Full/Part/Contract)" required>
+    <textarea name="description" placeholder="Job Description" required></textarea>
+    <textarea name="requirements" placeholder="Requirements (comma separated)" required></textarea>
+    <button type="submit">Post Job</button>
+  </form>
+  <h3>Your Jobs</h3>
+  <div id="employer-jobs" class="job-grid"></div>
+</main>
+<script src="auth.js"></script>
+<script src="jobs.js"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", function() {
+    requireEmployerLogin();
+    renderEmployerJobs();
+    document.getElementById("new-job-form").onsubmit = function(e) {
+      e.preventDefault();
+      postJob(new FormData(this));
+    };
+  });
+</script>
+</body>
+</html>

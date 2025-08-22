@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Project Management Tool</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    margin: 0; padding: 0;
+    background: #f4f7f9;
+  }
+  header {
+    background: #283e4a;
+    color: white;
+    padding: 15px 20px;
+    text-align: center;
+    font-size: 24px;
+  }
+  #container {
+    max-width: 900px;
+    margin: 20px auto;
+    background: white;
+    border-radius: 6px;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    padding: 20px;
+  }
+  form {
+    margin-bottom: 20px;
+  }
+  input, select, button {
+    padding: 8px;
+    margin: 5px 0;
+    box-sizing: border-box;
+    width: 100%;
+  }
+  button {
+    background: #007bff;
+    color: white;
+    border: none;
+    cursor: pointer;
+    border-radius: 4px;
+  }
+  button:hover {
+    background: #0056b3;
+  }
+  .project {
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    padding: 15px;
+    margin-bottom: 15px;
+    background: #fefefe;
+  }
+  .project-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .project-title {
+    font-size: 20px;
+    font-weight: bold;
+  }
+  .progress-bar {
+    height: 15px;
+    background: #ddd;
+    border-radius: 8px;
+    margin-top: 5px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: #28a745;
+    width: 0%;
+    transition: width 0.3s ease;
+  }
+  .tasks {
+    margin-top: 10px;
+  }
+  .task {
+    border: 1px solid #ccc;
+    padding: 10px;
+    border-radius: 6px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #fafafa;
+  }
+  .task-info {
+    flex: 1;
+  }
+  .task-actions button {
+    margin-left: 5px;
+    background: #dc3545;
+  }
+  .task-actions button.edit {
+    background: #ffc107;
+    color: black;
+  }
+  .task-actions button:hover {
+    opacity: 0.8;
+  }
+  label {
+    display: block;
+    margin-top: 10px;
+  }
+  select {
+    width: auto;
+  }
+</style>
+</head>
+<body>
+
+<header>Project Management Tool</header>
+
+<div id="container">
+
+  <form id="projectForm">
+    <h3>Create New Project</h3>
+    <input type="text" id="projectName" placeholder="Project Name" required />
+    <button type="submit">Add Project</button>
+  </form>
+
+  <div id="projectsContainer"></div>
+
+</div>
+
+<script>
+  // Load stored projects from localStorage or empty array
+  let projects = JSON.parse(localStorage.getItem('projects')) || [];
+
+  const projectsContainer = document.getElementById('projectsContainer');
+  const projectForm = document.getElementById('projectForm');
+  const projectNameInput = document.getElementById('projectName');
+
+  function saveProjects() {
+    localStorage.setItem('projects', JSON.stringify(projects));
+  }
+
+  function calculateProgress(tasks) {
+    if (tasks.length === 0) return 0;
+    const doneTasks = tasks.filter(t => t.status === 'Done').length;
+    return (doneTasks / tasks.length) * 100;
+  }
+
+  function renderProjects() {
+    projectsContainer.innerHTML = '';
+    projects.forEach((project, pIndex) => {
+      const projectDiv = document.createElement('div');
+      projectDiv.className = 'project';
+
+      const progressPercent = calculateProgress(project.tasks);
+
+      projectDiv.innerHTML = `
+        <div class="project-header">
+          <div class="project-title">${project.name}</div>
+          <button data-pindex="${pIndex}" class="delete-project">Delete Project</button>
+        </div>
+        <div class="progress-bar" title="Progress: ${progressPercent.toFixed(0)}%">
+          <div class="progress-bar-fill" style="width: ${progressPercent}%"></div>
+        </div>
+        <form class="taskForm" data-pindex="${pIndex}">
+          <input type="text" placeholder="Task name" required />
+          <input type="date" required />
+          <select required>
+            <option value="ToDo">To Do</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Done">Done</option>
+          </select>
+          <button type="submit">Add Task</button>
+        </form>
+        <div class="tasks"></div>
+      `;
+
+      // Append project div
+      projectsContainer.appendChild(projectDiv);
+
+      // Render tasks under this project
+      const tasksDiv = projectDiv.querySelector('.tasks');
+      project.tasks.forEach((task, tIndex) => {
+        const taskDiv = document.createElement('div');
+        taskDiv.className = 'task';
+        taskDiv.innerHTML = `
+          <div class="task-info">
+            <strong>${task.name}</strong> <br/>
+            Deadline: ${task.deadline} <br/>
+            Status: ${task.status}
+          </div>
+          <div class="task-actions">
+            <button class="edit-task" data-pindex="${pIndex}" data-tindex="${tIndex}">✏️</button>
+            <button class="delete-task" data-pindex="${pIndex}" data-tindex="${tIndex}">❌</button>
+          </div>
+        `;
+        tasksDiv.appendChild(taskDiv);
+      });
+
+    });
+  }
+
+  // Event: Add project
+  projectForm.addEventListener('submit', e => {
+    e.preventDefault();
+    const name = projectNameInput.value.trim();
+    if (!name) return;
+    projects.push({ name, tasks: [] });
+    saveProjects();
+    renderProjects();
+    projectForm.reset();
+  });
+
+  // Event delegation for project and task actions
+  projectsContainer.addEventListener('click', e => {
+    if (e.target.classList.contains('delete-project')) {
+      const pIndex = parseInt(e.target.dataset.pindex);
+      if (confirm(`Delete project "${projects[pIndex].name}"?`)) {
+        projects.splice(pIndex, 1);
+        saveProjects();
+        renderProjects();
+      }
+    }
+
+    if (e.target.classList.contains('delete-task')) {
+      const pIndex = parseInt(e.target.dataset.pindex);
+      const tIndex = parseInt(e.target.dataset.tindex);
+      projects[pIndex].tasks.splice(tIndex, 1);
+      saveProjects();
+      renderProjects();
+    }
+
+    if (e.target.classList.contains('edit-task')) {
+      const pIndex = parseInt(e.target.dataset.pindex);
+      const tIndex = parseInt(e.target.dataset.tindex);
+      editTask(pIndex, tIndex);
+    }
+  });
+
+  // Event delegation for task form submission
+  projectsContainer.addEventListener('submit', e => {
+    if (e.target.classList.contains('taskForm')) {
+      e.preventDefault();
+      const pIndex = parseInt(e.target.dataset.pindex);
+      const inputs = e.target.querySelectorAll('input, select');
+      const [nameInput, deadlineInput, statusSelect] = inputs;
+      const name = nameInput.value.trim();
+      const deadline = deadlineInput.value;
+      const status = statusSelect.value;
+      if (!name || !deadline || !status) return;
+      projects[pIndex].tasks.push({ name, deadline, status });
+      saveProjects();
+      renderProjects();
+    }
+  });
+
+  // Edit task function
+  function editTask(pIndex, tIndex) {
+    const task = projects[pIndex].tasks[tIndex];
+    const newName = prompt("Edit Task Name", task.name);
+    if (newName === null) return; // Cancel
+    const newDeadline = prompt("Edit Deadline (yyyy-mm-dd)", task.deadline);
+    if (newDeadline === null) return;
+    const newStatus = prompt("Edit Status (ToDo, In Progress, Done)", task.status);
+    if (newStatus === null) return;
+    if (["ToDo", "In Progress", "Done"].includes(newStatus)) {
+      task.name = newName.trim() || task.name;
+      task.deadline = newDeadline || task.deadline;
+      task.status = newStatus;
+      saveProjects();
+      renderProjects();
+    } else {
+      alert("Status must be one of: ToDo, In Progress, Done.");
+    }
+  }
+
+  // Initial render
+  renderProjects();
+
+</script>
+
+</body>
+</html>

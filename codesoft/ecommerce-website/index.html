@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>E-Commerce Demo</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    margin: 0; padding: 0; background: #f9f9f9;
+  }
+  header {
+    background-color: #222;
+    color: white;
+    padding: 15px 20px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  header h1 {
+    margin: 0;
+  }
+  #userSection {
+    font-size: 14px;
+  }
+  #filterSection {
+    padding: 10px 20px;
+    background: white;
+    display: flex; gap: 10px; align-items: center;
+  }
+  #products {
+    display: grid;
+    grid-template-columns: repeat(auto-fit,minmax(220px,1fr));
+    gap: 15px;
+    padding: 20px;
+  }
+  .product {
+    background: white;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    padding: 10px;
+    text-align: center;
+  }
+  .product img {
+    max-width: 100%;
+    height: 150px;
+    object-fit: contain;
+  }
+  button {
+    background: #007bff;
+    border: none;
+    color: white;
+    padding: 8px 12px;
+    margin-top: 10px;
+    cursor: pointer;
+    border-radius: 4px;
+  }
+  button:hover {
+    background: #0056b3;
+  }
+  #cartSection {
+    position: fixed;
+    right: 0; top: 60px;
+    width: 300px;
+    max-height: 90vh;
+    background: white;
+    border-left: 2px solid #ddd;
+    box-shadow: -2px 0 5px rgba(0,0,0,0.1);
+    overflow-y: auto;
+    padding: 10px;
+    display: none;
+    flex-direction: column;
+  }
+  #cartSection.active {
+    display: flex;
+  }
+  #cartSection h2 {
+    margin-top: 0;
+  }
+  .cart-item {
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 1px solid #eee; padding: 5px 0;
+  }
+  .cart-item span {
+    flex: 1;
+  }
+  .cart-item button {
+    background: #dc3545;
+    padding: 5px 8px;
+    margin-left: 8px;
+  }
+  #checkoutBtn {
+    background: #28a745;
+    margin-top: 10px;
+  }
+  #authModal, #checkoutModal {
+    display: none;
+    position: fixed; 
+    top: 50%; left: 50%; 
+    transform: translate(-50%, -50%);
+    background: white;
+    box-shadow: 0 0 10px rgba(0,0,0,0.3);
+    padding: 20px;
+    width: 300px;
+    border-radius: 8px;
+    z-index: 100;
+  }
+  #authModal.active, #checkoutModal.active {
+    display: block;
+  }
+  #modalOverlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0;
+    width: 100vw; height: 100vh;
+    background: rgba(0,0,0,0.5);
+    z-index: 99;
+  }
+  #modalOverlay.active {
+    display: block;
+  }
+  .modal-header {
+    margin-bottom: 10px;
+    font-size: 18px;
+  }
+  label {
+    display: block; margin-top: 10px;
+  }
+  input[type="text"], input[type="password"], input[type="email"] {
+    width: 100%;
+    padding: 5px;
+    margin-top: 5px;
+  }
+  #authError {
+    color: red;
+    font-size: 12px;
+    margin-top: 5px;
+  }
+  #filterCategory {
+    padding: 5px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Simple E-Commerce</h1>
+  <div>
+    <button id="cartToggleBtn">Cart (<span id="cartCount">0</span>)</button>
+    <span id="userSection"></span>
+  </div>
+</header>
+
+<div id="filterSection">
+  <label for="filterCategory">Filter Category:</label>
+  <select id="filterCategory">
+    <option value="">All</option>
+    <option value="Electronics">Electronics</option>
+    <option value="Apparel">Apparel</option>
+  </select>
+</div>
+
+<div id="products"></div>
+
+<div id="cartSection">
+  <h2>Your Cart</h2>
+  <div id="cartItems"></div>
+  <div>
+    <strong>Total: $<span id="cartTotal">0.00</span></strong>
+  </div>
+  <button id="checkoutBtn">Checkout</button>
+</div>
+
+<div id="modalOverlay"></div>
+
+<!-- Authentication Modal -->
+<div id="authModal">
+  <div class="modal-header" id="authTitle">Login</div>
+  <form id="authForm">
+    <label for="email">Email:</label>
+    <input type="email" id="email" required />
+    
+    <label for="password">Password:</label>
+    <input type="password" id="password" required />
+    
+    <div id="authError"></div>
+    
+    <button type="submit" id="authSubmitBtn">Login</button>
+  </form>
+  <div style="margin-top:10px">
+    <a href="#" id="switchAuth">Don't have an account? Register</a>
+  </div>
+</div>
+
+<!-- Checkout Modal -->
+<div id="checkoutModal">
+  <div class="modal-header">Checkout</div>
+  <p>Thank you for your purchase!</p>
+  <button id="closeCheckoutBtn">Close</button>
+</div>
+
+<script>
+// Sample product data
+const productsData = [
+  { id: 1, name: "Smartphone", category: "Electronics", price: 699, image: "https://via.placeholder.com/150?text=Smartphone" },
+  { id: 2, name: "Laptop", category: "Electronics", price: 1099, image: "https://via.placeholder.com/150?text=Laptop" },
+  { id: 3, name: "T-shirt", category: "Apparel", price: 25, image: "https://via.placeholder.com/150?text=T-shirt" },
+  { id: 4, name: "Jacket", category: "Apparel", price: 120, image: "https://via.placeholder.com/150?text=Jacket" }
+];
+
+let cart = JSON.parse(localStorage.getItem('cart')) || [];
+let currentUser = JSON.parse(localStorage.getItem('user')) || null;
+let users = JSON.parse(localStorage.getItem('users')) || [];
+
+const productsContainer = document.getElementById('products');
+const filterCategory = document.getElementById('filterCategory');
+const cartToggleBtn = document.getElementById('cartToggleBtn');
+const cartSection = document.getElementById('cartSection');
+const cartItemsContainer = document.getElementById('cartItems');
+const cartCount = document.getElementById('cartCount');
+const cartTotal = document.getElementById('cartTotal');
+
+const userSection = document.getElementById('userSection');
+const authModal = document.getElementById('authModal');
+const modalOverlay = document.getElementById('modalOverlay');
+const authForm = document.getElementById('authForm');
+const authTitle = document.getElementById('authTitle');
+const authSubmitBtn = document.getElementById('authSubmitBtn');
+const authError = document.getElementById('authError');
+const switchAuthLink = document.getElementById('switchAuth');
+
+const checkoutModal = document.getElementById('checkoutModal');
+const checkoutBtn = document.getElementById('checkoutBtn');
+const closeCheckoutBtn = document.getElementById('closeCheckoutBtn');
+
+let isLoginMode = true;
+
+// Helpers
+function saveCart() {
+  localStorage.setItem('cart', JSON.stringify(cart));
+}
+
+function saveUsers() {
+  localStorage.setItem('users', JSON.stringify(users));
+}
+
+function saveCurrentUser() {
+  localStorage.setItem('user', JSON.stringify(currentUser));
+}
+
+function renderProducts() {
+  const categoryFilter = filterCategory.value;
+  const filtered = categoryFilter ? productsData.filter(p => p.category === categoryFilter) : productsData;
+
+  productsContainer.innerHTML = '';
+  filtered.forEach(p => {
+    const div = document.createElement('div');
+    div.className = 'product';
+    div.innerHTML = `
+      <img src="${p.image}" alt="${p.name}" />
+      <h3>${p.name}</h3>
+      <p>$${p.price.toFixed(2)}</p>
+      <button data-id="${p.id}">Add to Cart</button>
+    `;
+    productsContainer.appendChild(div);
+  });
+}
+
+function renderCart() {
+  cartItemsContainer.innerHTML = '';
+  let total = 0;
+
+  cart.forEach(item => {
+    const product = productsData.find(p => p.id === item.id);
+    const div = document.createElement('div');
+    div.className = 'cart-item';
+    div.innerHTML = `
+      <span>${product.name} x ${item.quantity}</span>
+      <span>$${(product.price * item.quantity).toFixed(2)}</span>
+      <button data-id="${item.id}">Remove</button>
+    `;
+    cartItemsContainer.appendChild(div);
+    total += product.price * item.quantity;
+  });
+
+  cartCount.textContent = cart.reduce((acc, item) => acc + item.quantity, 0);
+  cartTotal.textContent = total.toFixed(2);
+
+  if (cart.length === 0) {
+    cartItemsContainer.innerHTML = '<p>Your cart is empty.</p>';
+  }
+}
+
+function updateUserSection() {
+  if (currentUser) {
+    userSection.innerHTML = `Hello, ${currentUser.email} | <a href="#" id="logoutBtn" style="color:#ccc;">Logout</a>`;
+  } else {
+    userSection.innerHTML = `<button id="loginBtn">Login</button>`;
+  }
+}
+
+function showModal(modal) {
+  modal.classList.add('active');
+  modalOverlay.classList.add('active');
+}
+
+function hideModal(modal) {
+  modal.classList.remove('active');
+  modalOverlay.classList.remove('active');
+}
+
+// Event Listeners
+
+// Add to Cart Buttons
+productsContainer.addEventListener('click', (e) => {
+  if (e.target.tagName === 'BUTTON') {
+    const id = parseInt(e.target.dataset.id);
+    if (!currentUser) {
+      alert('Please login to add products to your cart.');
+      openAuthModal();
+      return;
+    }
+    const existing = cart.find(item => item.id === id);
+    if (existing) {
+      existing.quantity++;
+    } else {
+      cart.push({ id, quantity: 1 });
+    }
+    saveCart();
+    renderCart();
+  }
+});
+
+// Remove from Cart Button
+cartItemsContainer.addEventListener('click', e => {
+  if (e.target.tagName === 'BUTTON') {
+    const id = parseInt(e.target.dataset.id);
+    cart = cart.filter(item => item.id !== id);
+    saveCart();
+    renderCart();
+  }
+});
+
+// Toggle Cart Visibility
+cartToggleBtn.addEventListener('click', () => {
+  cartSection.classList.toggle('active');
+});
+
+// Filter change
+filterCategory.addEventListener('change', renderProducts);
+
+// Authentication
+function openAuthModal() {
+  isLoginMode = true;
+  authTitle.textContent = 'Login';
+  authSubmitBtn.textContent = 'Login';
+  authError.textContent = '';
+  authForm.reset();
+  showModal(authModal);
+}
+
+function openRegisterModal() {
+  isLoginMode = false;
+  authTitle.textContent = 'Register';
+  authSubmitBtn.textContent = 'Register';
+  authError.textContent = '';
+  authForm.reset();
+  showModal(authModal);
+}
+
+switchAuthLink.addEventListener('click', (e) => {
+  e.preventDefault();
+  if (isLoginMode) {
+    openRegisterModal();
+  } else {
+    openAuthModal();
+  }
+});
+
+authForm.addEventListener('submit', e => {
+  e.preventDefault();
+  const email = authForm.email.value.trim();
+  const password = authForm.password.value;
+
+  if (isLoginMode) {
+    // Login
+    const user = users.find(u => u.email === email && u.password === password);
+    if (user) {
+      currentUser = user;
+      saveCurrentUser();
+      hideModal(authModal);
+      updateUserSection();
+      alert('Login successful!');
+    } else {
+      authError.textContent = 'Invalid email or password.';
+    }
+  } else {
+    // Register
+    if (users.find(u => u.email === email)) {
+      authError.textContent = 'Email already registered.';
+      return;
+    }
+    if (password.length < 6) {
+      authError.textContent = 'Password must be at least 6 characters.';
+      return;
+    }
+    const newUser = { email, password };
+    users.push(newUser);
+    saveUsers();
+    currentUser = newUser;
+    saveCurrentUser();
+    hideModal(authModal);
+    updateUserSection();
+    alert('Registration successful!');
+  }
+});
+
+// Logout
+userSection.addEventListener('click', e => {
+  if (e.target.id === 'logoutBtn') {
+    e.preventDefault();
+    currentUser = null;
+    saveCurrentUser();
+    cart = [];
+    saveCart();
+    renderCart();
+    updateUserSection();
+    alert('Logged out.');
+  }
+});
+
+// Modal overlay click closes modals
+modalOverlay.addEventListener('click', () => {
+  hideModal(authModal);
+  hideModal(checkoutModal);
+});
+
+// Checkout
+checkoutBtn.addEventListener('click', () => {
+  if (cart.length === 0) {
+    alert('Your cart is empty!');
+    return;
+  }
+  if (!currentUser) {
+    alert('Please login to checkout.');
+    openAuthModal();
+    return;
+  }
+  hideModal(authModal);
+  showModal(checkoutModal);
+});
+
+closeCheckoutBtn.addEventListener('click', () => {
+  hideModal(checkoutModal);
+  cart = [];
+  saveCart();
+  renderCart();
+});
+
+// On load
+renderProducts();
+renderCart();
+updateUserSection();
+
+</script>
+
+</body>
+</html>

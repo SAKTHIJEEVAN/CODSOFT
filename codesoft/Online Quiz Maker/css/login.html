@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Login/Register</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main>
+  <h2>Login / Register</h2>
+  <form id="auth-form">
+    <input type="text" name="username" placeholder="Username" required>
+    <input type="password" name="password" placeholder="Password" required>
+    <select name="action">
+      <option value="login">Login</option>
+      <option value="register">Register</option>
+    </select>
+    <button type="submit">Go</button>
+  </form>
+  <div id="auth-message"></div>
+</main>
+<script src="auth.js"></script>
+</body>
+</html>

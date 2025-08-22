@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Job Listings</title>
+  <link rel="stylesheet" href="scripts.css">
+</head>
+<body>
+<main>
+  <h2>Available Jobs</h2>
+  <input id="job-search" type="search" placeholder="Search jobs...">
+  <div id="jobs-list" class="job-grid"></div>
+</main>
+<script src="jobs.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    renderJobs(document.getElementById('jobs-list'));
+    document.getElementById('job-search').addEventListener('input', function(e){
+      renderJobs(document.getElementById('jobs-list'), false, e.target.value);
+    });
+  });
+</script>
+</body>
+</html>
